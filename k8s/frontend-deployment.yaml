@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-deployment
+  labels:
+    app: paraphrasing-app
+    tier: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: paraphrasing-app
+      tier: frontend
+  template:
+    metadata:
+      labels:
+        app: paraphrasing-app
+        tier: frontend
+    spec:
+      containers:
+      - name: frontend
+        image: $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA # Placeholder, will be replaced by CI/CD
+        ports:
+        - containerPort: 8501
+        env:
+        - name: BACKEND_URL
+          value: http://backend-service:8000 # Reference the backend service within K8s
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+

@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-mock-deployment
+  labels:
+    app: paraphrasing-app
+    tier: llm-mock
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: paraphrasing-app
+      tier: llm-mock
+  template:
+    metadata:
+      labels:
+        app: paraphrasing-app
+        tier: llm-mock
+    spec:
+      containers:
+      - name: llm-mock
+        image: mendhak/http-https-server
+        ports:
+        - containerPort: 8001
+        env:
+        - name: HTTP_PORT
+          value: "8001"
+        - name: HTTP_BODY
+          value: '{"generated_text": "This is a mock paraphrased text from the LLM."}'
+        - name: HTTP_CODE
+          value: "200"
+        - name: HTTP_HEADERS
+          value: '{"Content-Type": "application/json"}'
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+          limits:
+            memory: "128Mi"
+            cpu: "100m"
+

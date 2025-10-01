@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      LLM_API_URL: http://llm-mock:8001  # Assuming a mock LLM service for local dev
+      LLM_API_KEY: your-llm-api-key
+    volumes:
+      - ./backend:/app/backend
+    networks:
+      - app-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    ports:
+      - "8501:8501"
+    environment:
+      STREAMLIT_SERVER_PORT: 8501
+      STREAMLIT_SERVER_ADDRESS: 0.0.0.0
+    volumes:
+      - ./frontend:/app/frontend
+    networks:
+      - app-network
+
+  llm-mock:
+    image: mendhak/http-https-server
+    ports:
+      - "8001:8001"
+    environment:
+      HTTP_PORT: 8001
+      HTTP_BODY: '{"generated_text": "This is a mock paraphrased text from the LLM."}'
+      HTTP_CODE: 200
+      HTTP_HEADERS: '{"Content-Type": "application/json"}'
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge

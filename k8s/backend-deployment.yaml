@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-deployment
+  labels:
+    app: paraphrasing-app
+    tier: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: paraphrasing-app
+      tier: backend
+  template:
+    metadata:
+      labels:
+        app: paraphrasing-app
+        tier: backend
+    spec:
+      containers:
+      - name: backend
+        image: $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA # Placeholder, will be replaced by CI/CD
+        ports:
+        - containerPort: 8000
+        env:
+        - name: LLM_API_URL
+          value: http://llm-mock-service:8001 # Reference the LLM mock service within K8s
+        - name: LLM_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: llm-api-secret
+              key: llm_api_key
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+

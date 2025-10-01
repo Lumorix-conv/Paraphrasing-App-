@@ -1,0 +1,98 @@
+# GitLab CI/CD for Paraphrasing App
+
+variables:
+  DOCKER_REGISTRY: $CI_REGISTRY
+  BACKEND_IMAGE: $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA
+  FRONTEND_IMAGE: $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA
+  # KUBECONFIG: $KUBECONFIG_BASE64 | base64 -d # Uncomment and configure for K8s deployment
+
+stages:
+  - build
+  - test
+  - deploy
+
+.docker_build_template:
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker build -t $IMAGE_NAME -f $DOCKERFILE_PATH .
+    - docker push $IMAGE_NAME
+  tags:
+    - docker
+
+build_backend:
+  extends: .docker_build_template
+  stage: build
+  variables:
+    IMAGE_NAME: $BACKEND_IMAGE
+    DOCKERFILE_PATH: docker/backend.Dockerfile
+  only:
+    - main
+    - merge_requests
+
+build_frontend:
+  extends: .docker_build_template
+  stage: build
+  variables:
+    IMAGE_NAME: $FRONTEND_IMAGE
+    DOCKERFILE_PATH: docker/frontend.Dockerfile
+  only:
+    - main
+    - merge_requests
+
+.python_test_template:
+  image: python:3.11-slim-buster
+  before_script:
+    - pip install -r $REQUIREMENTS_PATH
+  script:
+    - python $TEST_FILE_PATH
+  tags:
+    - python
+  allow_failure: false
+
+test_backend:
+  extends: .python_test_template
+  stage: test
+  variables:
+    REQUIREMENTS_PATH: backend/requirements.txt
+    TEST_FILE_PATH: backend/test_main.py
+  only:
+    - main
+    - merge_requests
+
+test_frontend:
+  extends: .python_test_template
+  stage: test
+  variables:
+    REQUIREMENTS_PATH: frontend/requirements.txt
+    TEST_FILE_PATH: frontend/test_app.py
+  only:
+    - main
+    - merge_requests
+
+deploy_to_kubernetes:
+  image: google/cloud-sdk:latest # Or any image with kubectl and helm
+  stage: deploy
+  script:
+    - echo "Deploying to Kubernetes... (kubectl apply -f k8s/)"
+    # - mkdir -p ~/.kube
+    # - echo $KUBECONFIG | base64 -d > ~/.kube/config
+    # - chmod 600 ~/.kube/config
+    # - kubectl config use-context your-k8s-context
+    # - kubectl apply -f k8s/backend-deployment.yaml
+    # - kubectl apply -f k8s/frontend-deployment.yaml
+    # - kubectl apply -f k8s/backend-service.yaml
+    # - kubectl apply -f k8s/frontend-service.yaml
+    # - kubectl set image deployment/backend-deployment backend=$BACKEND_IMAGE
+    # - kubectl set image deployment/frontend-deployment frontend=$FRONTEND_IMAGE
+    - echo "Deployment commands are commented out. Please uncomment and configure for your specific Kubernetes cluster."
+  environment: production
+  only:
+    - main
+  when: manual # Manual deployment to production
+  tags:
+    - kubernetes # Example tag, adjust as needed
+
